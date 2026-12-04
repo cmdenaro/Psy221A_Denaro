@@ -1,0 +1,81 @@
+---
+title: "(TA) PSY221A: Correlation, t-test, and ANOVA"
+output: html_document
+---
+
+## 1. Load the processed data
+
+```{r load}
+# Open the project's .Rproj file before running chunks.
+h1Data <- read.csv("data/processed_data/practice_h1.csv")
+h2Data <- read.csv("data/processed_data/practice_h2.csv")
+
+# Check the variable types, missing values, and group sizes.
+str(h1Data)
+str(h2Data)
+colSums(is.na(h1Data))
+colSums(is.na(h2Data))
+table(h1Data$infidelity, useNA = "ifany")
+```
+
+## 2. H2: Correlation
+
+```{r correlation}
+# cor() gives the correlation coefficient
+cor(h2Data$Age, h2Data$Love_would_you_marry_1)
+
+# cor.test() gives a hypothesis test and a confidence interval.
+# The default is a two-sided Pearson correlation test.
+# The null hypothesis is that the population correlation is zero.
+cor.test(h2Data$Age, h2Data$Love_would_you_marry_1)
+
+# The 95% confidence interval describes uncertainty about the population correlation.
+```
+
+## 3. H1: Independent-samples t-test
+
+```{r t_test}
+# For t-test, we will compare Infidelity vs No infidelity groups.
+# Keep the original h1Data unchanged.
+h1Ttest <- h1Data[h1Data$infidelity %in% c("Infidelity", "No Infidelity"), ]
+
+# Check the groups and their descriptive statistics before testing.
+table(h1Ttest$infidelity)
+by(h1Ttest$satisfaction_commitment, h1Ttest$infidelity, mean)
+by(h1Ttest$satisfaction_commitment, h1Ttest$infidelity, sd)
+
+# The null hypothesis is that the two population means are equal.
+# Conduct independent sample t-test
+t.test(satisfaction_commitment ~ infidelity, data = h1Ttest)
+
+# Read the group means to see which group allocated more points on average.
+# t is the test statistic, df is the degrees of freedom, and p-value evaluates the null hypothesis.
+
+#Based on the p-value, we reject the null hypothesis that would suggest that there is no difference in means between the groups. Those with no history of infidelity report greater relationship satisfaction and relationship commitment
+```
+
+## 4. H1: One-way ANOVA
+
+```{r anova}
+# Return to h1Data to compare infidelity vs no infidelity respondents.
+table(h1Data$infidelity)
+by(h1Data$satisfaction_commitment, h1Data$infidelity, mean)
+by(h1Data$satisfaction_commitment, h1Data$infidelity, sd)
+
+# The null hypothesis is that all three population means are equal.
+# Save the ANOVA model, then use summary() to display the ANOVA table.
+h1Anova <- aov(satisfaction_commitment ~ infidelity, data = h1Data)
+summary(h1Anova)
+
+# A significant result indicates that at least one population mean differs. - A t-test was sufficient given that we have only two groups, but I did the anova to practice
+```
+
+## 5. Which groups differ?
+Groups with no infidelity report higher relationship satisfaction and commitment.
+```{r post_hoc}
+# After ANOVA, Tukey's test compares each pair of groups while adjusting for multiple comparisons.
+TukeyHSD(h1Anova)
+
+# diff is the first named group's mean minus the second named group's mean in each comparison label.
+# lwr and upr are the confidence limits; p adj is the adjusted p-value.
+```
